@@ -1,0 +1,63 @@
+name: Import S&P 500 Stock Market EDA
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  import-project:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout destination repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Download upstream project
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/upstream
+          curl -L --fail --retry 3 \
+            https://codeload.github.com/mihrimahqozat/sp500-eda-trend-analysis/tar.gz/refs/heads/main \
+            -o /tmp/upstream.tar.gz
+          tar -xzf /tmp/upstream.tar.gz -C /tmp/upstream --strip-components=1
+
+      - name: Copy project and preserve attribution
+        run: |
+          set -euo pipefail
+          cp -a /tmp/upstream/. .
+          cat >> README.md <<'EOF'
+
+          ---
+
+          ## Repository Mirror & Attribution
+
+          This repository contains a mirror of the project originally created by
+          **Mihrimah Qozat**: https://github.com/mihrimahqozat/sp500-eda-trend-analysis
+
+          The upstream MIT license and copyright notice are preserved in the
+          `LICENSE` file. The original author retains attribution for the
+          upstream work. This mirror is maintained separately and is not an
+          official project of the original author.
+
+          Market data is retrieved from Yahoo Finance using `yfinance`.
+          This project is for educational and exploratory analysis only and
+          does not constitute investment advice.
+          EOF
+
+      - name: Commit and push imported project
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+            exit 0
+          fi
+          git commit -m "Import S&P 500 Stock Market EDA project"
+          git push origin HEAD:main
